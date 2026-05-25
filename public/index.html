@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Entrada LOI Generator</title>
+  <style>
+    :root {
+      --entrada-dark: #1a2540;
+      --entrada-accent: #c47c2e;
+      --entrada-light: #f5f5f2;
+      --border: #ddd;
+      --success: #2d7a4e;
+      --chat-user: #e8f0fe;
+      --chat-ai: #f9f9f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--entrada-light); color: #222; }
+
+    header {
+      background: var(--entrada-dark);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 4px solid var(--entrada-accent);
+    }
+    header h1 { font-size: 1.3rem; font-weight: 600; letter-spacing: 0.02em; }
+    header span { font-size: 0.85rem; opacity: 0.6; margin-top: 2px; }
+
+    .app { display: flex; height: calc(100vh - 65px); }
+
+    /* ── Left panel ── */
+    .left-panel {
+      width: 380px;
+      min-width: 320px;
+      background: white;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+    .section h2 { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--entrada-accent); margin-bottom: 14px; }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .upload-zone:hover { border-color: var(--entrada-accent); }
+    .upload-zone.has-file { border-color: var(--success); background: #f0faf4; }
+    .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-zone .icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .upload-zone .label { font-size: 0.8rem; font-weight: 600; color: #555; }
+    .upload-zone .sublabel { font-size: 0.72rem; color: #999; margin-top: 3px; }
+    .upload-zone .filename { font-size: 0.78rem; color: var(--success); margin-top: 6px; font-weight: 600; }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      background: var(--entrada-accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.secondary { background: var(--entrada-dark); margin-top: 8px; }
+
+    .loi-fields { font-size: 0.82rem; }
+    .field-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #f0f0f0; gap: 8px; }
+    .field-row:last-child { border-bottom: none; }
+    .field-label { color: #666; font-weight: 500; min-width: 130px; }
+    .field-value { color: #111; font-weight: 600; text-align: right; }
+
+    .status-bar {
+      padding: 10px 24px;
+      font-size: 0.78rem;
+      background: #fff8f0;
+      border-top: 1px solid #f0e0c0;
+      color: var(--entrada-accent);
+      font-weight: 600;
+      min-height: 38px;
+    }
+    .status-bar.error { background: #fff0f0; color: #c0392b; border-color: #f0c0c0; }
+    .status-bar.success { background: #f0faf4; color: var(--success); border-color: #c0e0cc; }
+
+    /* ── Right panel (chat) ── */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    .chat-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-header h2 { font-size: 0.95rem; font-weight: 700; color: var(--entrada-dark); }
+    .chat-header .hint { font-size: 0.75rem; color: #999; }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: #bbb;
+      max-width: 320px;
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+
+    .message { max-width: 75%; padding: 12px 16px; border-radius: 10px; font-size: 0.88rem; line-height: 1.55; }
+    .message.user { align-self: flex-end; background: var(--entrada-dark); color: white; border-bottom-right-radius: 2px; }
+    .message.assistant { align-self: flex-start; background: var(--chat-ai); border: 1px solid var(--border); color: #222; border-bottom-left-radius: 2px; }
+    .message.system { align-self: center; background: #f0faf4; border: 1px solid #c0e0cc; color: var(--success); font-size: 0.78rem; max-width: 90%; text-align: center; }
+
+    .chat-input-area {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: #fafafa;
+    }
+    .input-row { display: flex; gap: 10px; }
+    .chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+    }
+    .chat-input:focus { outline: none; border-color: var(--entrada-accent); }
+    .send-btn {
+      padding: 10px 18px;
+      background: var(--entrada-accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .typing { color: #999; font-size: 0.8rem; padding: 4px 0 0; }
+
+    .download-banner {
+      padding: 10px 24px;
+      background: #f0faf4;
+      border-bottom: 1px solid #c0e0cc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .download-banner span { font-size: 0.82rem; color: var(--success); font-weight: 600; }
+    .download-btn {
+      padding: 7px 16px;
+      background: var(--success);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Mode tabs ── */
+    .mode-tabs {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .mode-tab {
+      flex: 1;
+      padding: 8px 10px;
+      background: #f5f5f5;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #666;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-tab:first-child { border-right: 1px solid var(--border); }
+    .mode-tab.active { background: var(--entrada-dark); color: white; }
+
+    /* ── Manual form ── */
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 4px;
+    }
+    .form-group label .optional {
+      font-weight: 400;
+      color: #aaa;
+      margin-left: 4px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      background: white;
+      color: #111;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { outline: none; border-color: var(--entrada-accent); }
+    textarea.form-input { resize: vertical; min-height: 56px; }
+    .form-section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--entrada-accent);
+      margin: 14px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #f0e0c0;
+    }
+    .form-row { display: flex; gap: 8px; }
+    .form-row .form-group { flex: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Entrada LOI Generator</h1>
+    <span>Upload OM + Model, or enter details manually → Generate → Chat to refine</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ── LEFT PANEL ── -->
+  <div class="left-panel">
+    <div class="section">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabUpload">Upload Files</button>
+        <button class="mode-tab" id="tabManual">Manual Entry</button>
+      </div>
+
+      <!-- Upload panel -->
+      <div id="uploadPanel">
+        <h2>Upload Files</h2>
+
+        <div class="upload-zone" id="omZone">
+          <input type="file" id="omInput" accept=".pdf" />
+          <div class="icon">📄</div>
+          <div class="label">Offering Memorandum</div>
+          <div class="sublabel">PDF format</div>
+          <div class="filename" id="omName"></div>
+        </div>
+
+        <div class="upload-zone" id="modelZone">
+          <input type="file" id="modelInput" accept=".xlsx,.xls" />
+          <div class="icon">📊</div>
+          <div class="label">Acquisition Model</div>
+          <div class="sublabel">Excel (.xlsx) · Purchase price from General Inputs C19</div>
+          <div class="filename" id="modelName"></div>
+        </div>
+
+        <button class="btn" id="generateBtn" disabled>Generate LOI</button>
+      </div>
+
+      <!-- Manual entry panel -->
+      <div id="manualPanel" style="display:none;">
+        <h2>Enter Details Manually</h2>
+
+        <div class="form-section-label">Broker Information</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Name <span class="optional">optional</span></label>
+            <input class="form-input" id="m_brokerName" type="text" placeholder="Jamie Jennings" />
+          </div>
+          <div class="form-group">
+            <label>Title <span class="optional">optional</span></label>
+            <input class="form-input" id="m_brokerTitle" type="text" placeholder="Senior Director" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Company <span class="optional">optional</span></label>
+          <input class="form-input" id="m_brokerCompany" type="text" placeholder="Stream Realty Partners" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email <span class="optional">optional</span></label>
+            <input class="form-input" id="m_brokerEmail" type="email" placeholder="j@stream.com" />
+          </div>
+          <div class="form-group">
+            <label>Phone <span class="optional">optional</span></label>
+            <input class="form-input" id="m_brokerPhone" type="tel" placeholder="(214) 555-0100" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Brokerage Address <span class="optional">optional</span></label>
+          <input class="form-input" id="m_brokerAddress" type="text" placeholder="2200 Ross Ave, Dallas TX 75201" />
+        </div>
+
+        <div class="form-section-label">Property Information</div>
+        <div class="form-group">
+          <label>Property Name</label>
+          <input class="form-input" id="m_propertyName" type="text" placeholder="Garden Brook Portfolio" required />
+        </div>
+        <div class="form-group">
+          <label>Property Address(es) <span class="optional">one per line</span></label>
+          <textarea class="form-input" id="m_propertyAddresses" placeholder="3313 Garden Brook Dr.&#10;3355 Garden Brook Dr."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>City, State ZIP</label>
+            <input class="form-input" id="m_propertyCity" type="text" placeholder="Farmers Branch, TX 75234" />
+          </div>
+          <div class="form-group">
+            <label>Total SF <span class="optional">optional</span></label>
+            <input class="form-input" id="m_totalSF" type="number" placeholder="81394" min="0" />
+          </div>
+        </div>
+
+        <div class="form-section-label">Deal Terms</div>
+        <div class="form-group">
+          <label>Purchase Price ($)</label>
+          <input class="form-input" id="m_purchasePrice" type="number" placeholder="10900000" min="0" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Due Diligence (days)</label>
+            <input class="form-input" id="m_ddDays" type="number" value="30" min="1" />
+          </div>
+          <div class="form-group">
+            <label>Closing (days)</label>
+            <input class="form-input" id="m_closingDays" type="number" value="30" min="1" />
+          </div>
+          <div class="form-group">
+            <label>Extension (days)</label>
+            <input class="form-input" id="m_extensionDays" type="number" value="15" min="1" />
+          </div>
+        </div>
+
+        <button class="btn" id="manualGenerateBtn">Generate LOI</button>
+      </div>
+    </div>
+
+    <div class="section" id="fieldsSection" style="display:none;">
+      <h2>LOI Summary</h2>
+      <div class="loi-fields" id="loiFields"></div>
+      <button class="btn secondary" id="downloadBtn">⬇ Download Current Draft</button>
+    </div>
+
+    <div class="status-bar" id="statusBar">Ready — upload an OM and model to begin.</div>
+  </div>
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="right-panel">
+    <div class="download-banner" id="downloadBanner" style="display:none;">
+      <span>✓ LOI generated — chat to refine, download when ready</span>
+      <button class="download-btn" id="downloadBannerBtn">⬇ Download LOI (.docx)</button>
+    </div>
+
+    <div class="chat-header">
+      <h2>LOI Editor Chat</h2>
+      <span class="hint">e.g. "Add a roof assumption note to the purchase price section"</span>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="empty-state">
+        <div class="icon">📝</div>
+        <p>Generate an LOI from your OM and model, then chat here to refine it. Changes are applied instantly — download at any time.</p>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="input-row">
+        <textarea class="chat-input" id="chatInput" placeholder="Ask to modify the LOI... (e.g. 'Change the deposit to $300,000')" rows="2" disabled></textarea>
+        <button class="send-btn" id="sendBtn" disabled>Send</button>
+      </div>
+      <div class="typing" id="typingIndicator"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let sessionId = null;
+  let chatHistory = [];
+
+  // ── Mode tabs ──
+  const tabUpload = document.getElementById('tabUpload');
+  const tabManual = document.getElementById('tabManual');
+  const uploadPanel = document.getElementById('uploadPanel');
+  const manualPanel = document.getElementById('manualPanel');
+
+  tabUpload.addEventListener('click', () => {
+    tabUpload.classList.add('active');
+    tabManual.classList.remove('active');
+    uploadPanel.style.display = '';
+    manualPanel.style.display = 'none';
+  });
+
+  tabManual.addEventListener('click', () => {
+    tabManual.classList.add('active');
+    tabUpload.classList.remove('active');
+    manualPanel.style.display = '';
+    uploadPanel.style.display = 'none';
+  });
+
+  const omInput = document.getElementById('omInput');
+  const modelInput = document.getElementById('modelInput');
+  const generateBtn = document.getElementById('generateBtn');
+  const statusBar = document.getElementById('statusBar');
+  const fieldsSection = document.getElementById('fieldsSection');
+  const loiFields = document.getElementById('loiFields');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const downloadBanner = document.getElementById('downloadBanner');
+  const downloadBannerBtn = document.getElementById('downloadBannerBtn');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const typingIndicator = document.getElementById('typingIndicator');
+
+  // File upload handlers
+  omInput.addEventListener('change', () => {
+    const f = omInput.files[0];
+    document.getElementById('omName').textContent = f ? f.name : '';
+    document.getElementById('omZone').classList.toggle('has-file', !!f);
+    checkReady();
+  });
+
+  modelInput.addEventListener('change', () => {
+    const f = modelInput.files[0];
+    document.getElementById('modelName').textContent = f ? f.name : '';
+    document.getElementById('modelZone').classList.toggle('has-file', !!f);
+    checkReady();
+  });
+
+  function checkReady() {
+    generateBtn.disabled = !(omInput.files[0] && modelInput.files[0]);
+  }
+
+  // Generate LOI
+  generateBtn.addEventListener('click', async () => {
+    setStatus('Extracting data from OM and model...', 'loading');
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<span class="spinner"></span>Generating...';
+
+    const formData = new FormData();
+    formData.append('om', omInput.files[0]);
+    formData.append('model', modelInput.files[0]);
+
+    try {
+      const res = await fetch('/api/generate', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Generation failed.');
+
+      sessionId = data.sessionId;
+      chatHistory = [];
+
+      renderLOIFields(data.loiData);
+      enableChat();
+      setStatus('LOI generated successfully.', 'success');
+
+      downloadBanner.style.display = 'flex';
+      fieldsSection.style.display = 'block';
+
+      addSystemMessage(`✓ LOI generated for ${data.loiData.propertyName}. Ask me to make any changes.`);
+      clearEmptyState();
+
+    } catch (err) {
+      setStatus('Error: ' + err.message, 'error');
+    } finally {
+      generateBtn.innerHTML = 'Generate LOI';
+      generateBtn.disabled = false;
+    }
+  });
+
+  // Manual generate
+  const manualGenerateBtn = document.getElementById('manualGenerateBtn');
+  manualGenerateBtn.addEventListener('click', async () => {
+    const propertyName = document.getElementById('m_propertyName').value.trim();
+    const purchasePrice = document.getElementById('m_purchasePrice').value.trim();
+
+    if (!propertyName) { setStatus('Property name is required.', 'error'); return; }
+    if (!purchasePrice) { setStatus('Purchase price is required.', 'error'); return; }
+
+    setStatus('Generating LOI...', 'loading');
+    manualGenerateBtn.disabled = true;
+    manualGenerateBtn.innerHTML = '<span class="spinner"></span>Generating...';
+
+    const body = {
+      brokerName:    document.getElementById('m_brokerName').value.trim(),
+      brokerTitle:   document.getElementById('m_brokerTitle').value.trim(),
+      brokerCompany: document.getElementById('m_brokerCompany').value.trim(),
+      brokerEmail:   document.getElementById('m_brokerEmail').value.trim(),
+      brokerPhone:   document.getElementById('m_brokerPhone').value.trim(),
+      brokerAddress: document.getElementById('m_brokerAddress').value.trim(),
+      propertyName,
+      propertyAddresses: document.getElementById('m_propertyAddresses').value.trim(),
+      propertyCity:  document.getElementById('m_propertyCity').value.trim(),
+      totalSF:       document.getElementById('m_totalSF').value.trim(),
+      purchasePrice,
+      dueDiligenceDays:    document.getElementById('m_ddDays').value.trim(),
+      closingDays:         document.getElementById('m_closingDays').value.trim(),
+      closingExtensionDays: document.getElementById('m_extensionDays').value.trim(),
+    };
+
+    try {
+      const res = await fetch('/api/generate-manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Generation failed.');
+
+      sessionId = data.sessionId;
+      chatHistory = [];
+
+      renderLOIFields(data.loiData);
+      enableChat();
+      setStatus('LOI generated successfully.', 'success');
+
+      downloadBanner.style.display = 'flex';
+      fieldsSection.style.display = 'block';
+
+      addSystemMessage(`✓ LOI generated for ${data.loiData.propertyName}. Ask me to make any changes.`);
+      clearEmptyState();
+
+    } catch (err) {
+      setStatus('Error: ' + err.message, 'error');
+    } finally {
+      manualGenerateBtn.innerHTML = 'Generate LOI';
+      manualGenerateBtn.disabled = false;
+    }
+  });
+
+  // Download
+  function doDownload() {
+    if (!sessionId) return;
+    window.open(`/api/download/${sessionId}`, '_blank');
+  }
+  downloadBtn.addEventListener('click', doDownload);
+  downloadBannerBtn.addEventListener('click', doDownload);
+
+  // Chat
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  sendBtn.addEventListener('click', sendMessage);
+
+  async function sendMessage() {
+    const msg = chatInput.value.trim();
+    if (!msg || !sessionId) return;
+
+    chatInput.value = '';
+    addMessage('user', msg);
+    setTyping(true);
+    sendBtn.disabled = true;
+
+    chatHistory.push({ role: 'user', content: msg });
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, message: msg, history: chatHistory.slice(-10) })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Chat error.');
+
+      chatHistory.push({ role: 'assistant', content: data.reply });
+      addMessage('assistant', data.reply);
+
+      if (data.patched && data.loiData) {
+        renderLOIFields(data.loiData);
+        addSystemMessage('✓ LOI updated — download the new version above.');
+      }
+    } catch (err) {
+      addMessage('assistant', '⚠ ' + err.message);
+    } finally {
+      setTyping(false);
+      sendBtn.disabled = false;
+    }
+  }
+
+  function addMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+    div.textContent = text;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function addSystemMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'message system';
+    div.textContent = text;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function clearEmptyState() {
+    const empty = chatMessages.querySelector('.empty-state');
+    if (empty) empty.remove();
+  }
+
+  function setTyping(on) {
+    typingIndicator.textContent = on ? 'Claude is updating your LOI...' : '';
+  }
+
+  function enableChat() {
+    chatInput.disabled = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+  }
+
+  function setStatus(msg, type = '') {
+    statusBar.textContent = msg;
+    statusBar.className = 'status-bar' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  }
+
+  function renderLOIFields(d) {
+    const fields = [
+      ['Property', d.propertyName],
+      ['Address(es)', (d.propertyAddresses || []).join(', ')],
+      ['Total SF', Number(d.totalSF).toLocaleString('en-US') + ' SF'],
+      ['Purchase Price', d.purchasePriceDollars],
+      ['Deposit (~2%)', d.depositDollars],
+      ['Add\'l Deposit', d.additionalDepositDollars],
+      ['Due Diligence', d.dueDiligenceDays + ' days'],
+      ['Closing', d.closingDays + ' days'],
+      ['Extension', d.closingExtensionDays + ' days'],
+      ['Offer Expires', d.offerExpirationDateWords],
+      ['Broker', d.brokerName],
+    ];
+
+    loiFields.innerHTML = fields.map(([label, val]) => `
+      <div class="field-row">
+        <span class="field-label">${label}</span>
+        <span class="field-value">${val || '—'}</span>
+      </div>
+    `).join('');
+  }
+</script>
+</body>
+</html>
