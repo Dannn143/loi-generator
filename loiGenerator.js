@@ -77,6 +77,7 @@ function contentCell(paragraphs) {
 // ── Table row helper ────────────────────────────────────────────────────────
 function termRow(label, paragraphs) {
   return new TableRow({
+    cantSplit: true,
     children: [labelCell(label), contentCell(paragraphs)],
   });
 }
@@ -193,11 +194,11 @@ async function generateLOI(data, outputPath) {
         para([
           run('RE:\t', { bold: true, italics: true, size: 24 }),
           run(`Letter of Intent to Purchase ${propertyName}`, { bold: true, italics: true, size: 24 }),
-        ], { after: 120 }),
+        ], { after: 240 }),
 
         // Intro paragraph
         new Paragraph({
-          spacing: { before: 0, after: 120 },
+          spacing: { before: 0, after: 240 },
           children: [
             run('This Letter summarizes the basic business terms and conditions upon which ', { size: 24 }),
             run('Entrada Partners Acquisitions, LLC or Assignee (\u201cPurchaser\u201d)', { bold: true, size: 24 }),
@@ -207,7 +208,7 @@ async function generateLOI(data, outputPath) {
 
         // Company blurb
         new Paragraph({
-          spacing: { before: 0, after: 80 },
+          spacing: { before: 0, after: 240 },
           children: [
             run('Entrada Partners is a real estate investment firm led by Reuben Berman, Justin Schuman and Josh Bar-Yadin.  Over the past 15 years, Entrada\u2019s principals have owned and/or managed all product types at a value of over $1.3 billion on behalf of institutional clients.  Entrada\u2019s current portfolio consists of over $700 million of industrial, retail, office and multifamily located throughout Dallas-Fort Worth, San Antonio, and Houston.', { size: 24 }),
           ]
@@ -267,14 +268,6 @@ async function generateLOI(data, outputPath) {
                   children: [run(purchasePriceNote, { size: 24, italics: true })]
                 })
               ] : []),
-              new Paragraph({
-                spacing: { before: 40, after: 40 },
-                children: [run('NAV Fund Share Purchase Option', { bold: true, underline: true, size: 24 })]
-              }),
-              new Paragraph({
-                spacing: { before: 0, after: 0 },
-                children: [run('As an alternative to a cash closing, Entrada Partners offers Seller the option to allocate all or a portion of the purchase price into shares of Entrada\u2019s NAV Fund, a professionally managed vehicle providing ongoing dividend income and periodic liquidity through share redemption. This structure may allow Seller to defer capital gains tax obligations in a manner analogous to a 1031 exchange, while retaining participation in a diversified, income-producing real estate portfolio.', { size: 24 })]
-              }),
             ]),
 
             // Deposit
@@ -391,10 +384,9 @@ async function generateLOI(data, outputPath) {
           ]
         }),
 
-        // Closing paragraphs
-        para([run('')], { after: 120 }),
-
+        // Closing paragraphs — forced to start on a new page
         new Paragraph({
+          pageBreakBefore: true,
           spacing: { before: 0, after: 120 },
           children: [
             run('This letter summarizes the basic terms and conditions on which Purchaser will enter into an agreement to purchase the Property. Seller shall have until 5:00 p.m. PST, ', { size: 24 }),
